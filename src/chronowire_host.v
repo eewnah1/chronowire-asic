@@ -43,7 +43,12 @@ module chronowire_host (
     input  wire [7:0]  tx_data3,
     output wire [7:0]  read_data,
     output wire        irq,
-    input  wire [7:0]  status_in
+    input  wire [7:0]  status_in,
+    output reg  [7:0]  trace_addr,
+    output reg  [1:0]  trace_lane,
+    input  wire [7:0]  trace_data,
+    input  wire [7:0]  trace_wr_ptr,
+    input  wire [7:0]  capture_count
 );
     reg [2:0] sclk_sync, csn_sync, mosi_sync;
     always @(posedge clk) begin
@@ -91,7 +96,12 @@ module chronowire_host (
                 8'h09: csr_read = trigger_edges;
                 8'h0a: csr_read = fault_mask;
                 8'h0b: csr_read = fault_clocks;
+                8'h0c: csr_read = trace_addr;
+                8'h0d: csr_read = {6'd0, trace_lane};
+                8'h0e: csr_read = trace_data;
+                8'h0f: csr_read = capture_count;
                 8'h10: csr_read = {rx_full, tx_empty};
+                8'h11: csr_read = trace_wr_ptr;
                 default: csr_read = 8'h00;
             endcase
         end
@@ -125,6 +135,8 @@ module chronowire_host (
                 8'h09: trigger_edges <= d;
                 8'h0a: fault_mask <= d;
                 8'h0b: fault_clocks <= d;
+                8'h0c: trace_addr <= d;
+                8'h0d: trace_lane <= d[1:0];
                 default: begin end
             endcase
         end
@@ -139,6 +151,8 @@ module chronowire_host (
             trigger_edges <= 8'd0;
             fault_mask <= 8'd0;
             fault_clocks <= 8'd1;
+            trace_addr <= 8'd0;
+            trace_lane <= 2'd0;
             cmd <= 8'd0;
             addr <= 8'd0;
             byte_count <= 8'd0;

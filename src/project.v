@@ -36,6 +36,10 @@ module tt_um_chronowire (
     wire [3:0] host_tx_empty;
     wire [7:0] host_tx_data0, host_tx_data1, host_tx_data2, host_tx_data3;
     wire [7:0] host_read_data;
+    wire [7:0] trace_addr;
+    wire [1:0] trace_lane;
+    wire [7:0] trace_data;
+    wire [7:0] trace_wr_ptr;
 
     chronowire_host host (
         .clk(clk), .rst_n(rst_n),
@@ -52,7 +56,9 @@ module tt_um_chronowire (
         .tx_data2(host_tx_data2), .tx_data3(host_tx_data3),
         .read_data(host_read_data),
         .irq(host_irq),
-        .status_in({capture_overflow, capture_triggered, host_tx_empty, 2'b00})
+        .status_in({capture_overflow, capture_triggered, host_tx_empty, 2'b00}),
+        .trace_addr(trace_addr), .trace_lane(trace_lane), .trace_data(trace_data),
+        .trace_wr_ptr(trace_wr_ptr), .capture_count(capture_count)
     );
 
     wire [7:0] out0, oe0, out1, oe1, out2, oe2, out3, oe3;
@@ -98,13 +104,14 @@ module tt_um_chronowire (
 
     wire capture_triggered, capture_overflow, fault_active;
     wire [7:0] capture_count;
-    wire [39:0] newest_record;
     chronowire_capture capture (
         .clk(clk), .rst_n(rst_n), .enable(capture_enable), .pins_in(uio_in),
         .trigger_mask(trigger_mask), .trigger_edges(trigger_edges),
         .fault_mask(fault_mask), .fault_clocks(fault_clocks), .fault_enable(fault_enable),
+        .trace_addr(trace_addr), .trace_lane(trace_lane), .trace_data(trace_data),
+        .trace_wr_ptr(trace_wr_ptr),
         .triggered(capture_triggered), .fault_active(fault_active), .overflow(capture_overflow),
-        .capture_count(capture_count), .newest_record(newest_record)
+        .capture_count(capture_count)
     );
 
     genvar p;
@@ -120,5 +127,5 @@ module tt_um_chronowire (
 
     assign uo_out = {capture_count[2:0], capture_overflow, capture_triggered, fault_active, host_irq, host_miso};
 
-    wire _unused = &{ena, ui_in[7:4], pc0, pc1, pc2, pc3, newest_record, host_read_data, owner, 1'b0};
+    wire _unused = &{ena, ui_in[7:4], pc0, pc1, pc2, pc3, host_read_data, owner, 1'b0};
 endmodule

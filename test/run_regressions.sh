@@ -36,5 +36,7 @@ run_iverilog uart_rx tb_uart_rx.v ../src/chronowire_engine.v sram_model/RM_IHPSG
 run_iverilog spi_master tb_spi_master.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog i2c_write tb_i2c_write.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog top_smoke tb_top.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog capture_host tb_capture_host.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog fault_host tb_fault_host.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 
 echo "PASS all direct RTL regressions"

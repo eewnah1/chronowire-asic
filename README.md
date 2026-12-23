@@ -6,32 +6,32 @@ The design goal is not to hard-wire UART, SPI or I²C. Those protocols are firmw
 
 ## Architecture at a glance
 
-- Four independent 16-bit instruction engines, each with a 256-word program store.
+- Four independent 16-bit instruction engines, each with a 256-word IHP SRAM program store and zero-throughput-loss fetch-ahead execution.
 - Eight bidirectional protocol pins with per-pin engine ownership and push-pull/open-drain style control.
 - Oversampled SPI host interface for program loading, control, data FIFOs and status.
 - Byte FIFOs in both host directions for streaming protocol payloads.
 - Shared event flags for inter-engine coordination.
-- Free-running timestamp counter and edge-capture ring buffer.
-- Trigger-conditioned fault injection that can perturb selected pin transitions without changing firmware.
+- 256-entry timestamped edge-capture ring buffer backed by two IHP SRAM macros, with host CSR readout.
+- One-shot trigger-conditioned fault injection that can invert selected pin transitions without changing firmware.
 - Python assembler and executable reference model in `tools/`.
 
-This is an early implementation snapshot. The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work.
+The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work.
 
 ## Quick start
 
+Run the complete direct RTL evidence suite (requires Icarus Verilog and Python 3):
+
 ```sh
-python3 tools/asm.py programs/blink.cw --check -o test/blink.hex
-cd test
-iverilog -g2012 -o tb_engine.vvp tb_engine.v ../src/chronowire_engine.v
-vvp tb_engine.vvp
+test/run_regressions.sh
 ```
 
-Top-level smoke test:
+Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI mode-0 full duplex against an independent target model, open-drain I²C writes with ACK status, host trace readout, and trigger-controlled fault injection. The Tiny Tapeout cocotb smoke test runs with:
 
 ```sh
 cd test
-iverilog -g2012 -o /tmp/chronowire-top.vvp ../src/*.v tb_top.v
-vvp /tmp/chronowire-top.vvp
+make clean
+make
+python -m cocotb_tools.check_results results.xml
 ```
 
 ## License

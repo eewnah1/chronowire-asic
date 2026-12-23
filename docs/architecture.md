@@ -33,7 +33,9 @@ Tiny Tapeout provides 8 dedicated inputs, 8 dedicated outputs and 8 bidirectiona
 
 ## Engines
 
-Each engine executes one 16-bit instruction per core clock unless the instruction explicitly waits, delays or stalls on a FIFO. Branch and memory behavior are intentionally simple so static timing analysis can account for every cycle.
+Each engine executes one 16-bit instruction per core clock unless the instruction explicitly waits, delays or stalls on a FIFO. Program storage is a 256x16 IHP SRAM macro per engine. Because macro reads are synchronous, the engine fetch-ahead interface presents the next program counter while the current instruction executes; immediate-only control transfers preserve one-instruction-per-clock execution after a fixed startup latency. Branch and memory behavior are intentionally simple so static timing analysis can account for every cycle.
+
+Firmware loading and execution are mutually exclusive on the single-port macro: host program writes are accepted only while that engine's run bit is low.
 
 Current ISA v0.1:
 
@@ -74,11 +76,28 @@ Commands are currently:
 
 Control register `0x00` bits 3:0 enable the four engines, bit 4 enables capture, and bit 5 enables fault injection. Pin ownership registers select which engine may drive each protocol pin.
 
+Trace-window registers:
+
+| CSR | Meaning |
+|---|---|
+| `0x08` | trigger pin mask |
+| `0x09` | trigger edge polarity, 1 for rising |
+| `0x0a` | fault pin mask |
+| `0x0b` | fault length in core clocks |
+| `0x0c` | trace record index |
+| `0x0d` | trace byte lane, 0 least significant through 3 most significant |
+| `0x0e` | trace data byte at the selected record/lane |
+| `0x0f` | capture count modulo 256 |
+| `0x10` | FIFO full/empty flags |
+| `0x11` | trace circular write pointer |
+
 ## Capture, trigger and fault hardware
 
-The capture block synchronously observes all eight protocol pins. Edges are timestamped against a free-running 32-bit core-clock counter and stored in a circular trace buffer. Trigger registers select pins and edge polarity. When a trigger fires, a programmable fault mask can XOR selected outgoing pin values for a programmable number of core clocks.
+The capture block synchronously observes all eight protocol pins. One edge per core clock is encoded as a 32-bit record containing a 28-bit cycle timestamp, the pin number and the new pin level. The timestamp wraps after approximately 5.37 seconds at 50 MHz. Records are stored in a 256-entry circular buffer physically backed by two IHP 256x16 SRAM macros. Hosts read records through the trace-window CSRs after disabling capture.
 
-The present RTL implements the first version of this mechanism. Remaining hardening work includes host-efficient trace readout, multi-edge packing, richer trigger states, and physically efficient SRAM backing.
+Trigger registers select pins and edge polarity. A trigger is one-shot per capture-enabled session; disabling capture rearms it. When a trigger fires, a programmable fault mask can XOR selected outgoing pin values for a programmable number of core clocks.
+
+The first implementation arbitrates simultaneous same-cycle edges to the lowest-numbered pin. Remaining hardening work includes multi-edge packing or lossless queuing, richer trigger states, streaming trace readout, and additional fault types beyond inversion.
 
 ## Known implementation state
 
@@ -88,15 +107,17 @@ Implemented in the current snapshot:
 - v0.1 engine execution, branch, pin, FIFO and event behavior;
 - host program loading, CSR access and FIFO command paths;
 - pin ownership multiplexing;
-- first-pass timestamped capture and trigger/fault logic;
+- SRAM-backed timestamped capture, host trace-window readout and one-shot trigger/fault logic;
 - assembler and initial Python reference model;
-- direct engine and host-programmed smoke simulations.
+- direct engine and host-programmed smoke simulations;
+- RTL evidence for UART TX/RX, SPI mode-0 full duplex, I²C open-drain write, host trace readout and controlled fault injection.
 
 Known limitations:
 
-- program storage is currently behavioral RTL memory; the physical design must migrate to IHP SRAM macros before final hardening;
-- trace readout is not yet host-efficient;
-- UART/SPI/I²C firmware is at skeleton stage and not yet a conformance claim;
-- no gate-level, formal, mutation or external-decoder evidence is claimed yet.
+- trace readout is register-window based rather than a streamed burst interface;
+- simultaneous same-cycle pin edges are arbitrated rather than losslessly packed;
+- UART/SPI/I²C evidence uses independent RTL protocol models, not yet external decoder conformance or gate-level netlists;
+- no formal, mutation or external-decoder evidence is claimed yet;
+- JTAG, SWD, PS/2 and the remaining showcase protocols are not yet implemented.
 
 These limitations are explicit so that later claims can be tied to reproducible evidence rather than inferred from the architecture narrative.

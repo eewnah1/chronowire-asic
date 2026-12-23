@@ -48,7 +48,9 @@
         "eng0.u_sram": { "location": [3.36, 3.78], "orientation": "FS" },
         "eng1.u_sram": { "location": [273.12, 3.78], "orientation": "FS" },
         "eng2.u_sram": { "location": [542.88, 3.78], "orientation": "FS" },
-        "eng3.u_sram": { "location": [812.64, 3.78], "orientation": "FS" }
+        "eng3.u_sram": { "location": [812.64, 3.78], "orientation": "FS" },
+        "capture.u_trace_lo": { "location": [1082.40, 3.78], "orientation": "FS" },
+        "capture.u_trace_hi": { "location": [1352.16, 3.78], "orientation": "FS" }
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_256x16_c2_bm_bist.gds"],
       "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_256x16_c2_bm_bist.lef"],
@@ -69,7 +71,11 @@
     "eng2.u_sram VPWR VGND VDD! VSS!",
     "eng2.u_sram VPWR VGND VDDARRAY! VSS!",
     "eng3.u_sram VPWR VGND VDD! VSS!",
-    "eng3.u_sram VPWR VGND VDDARRAY! VSS!"
+    "eng3.u_sram VPWR VGND VDDARRAY! VSS!",
+    "capture.u_trace_lo VPWR VGND VDD! VSS!",
+    "capture.u_trace_lo VPWR VGND VDDARRAY! VSS!",
+    "capture.u_trace_hi VPWR VGND VDD! VSS!",
+    "capture.u_trace_hi VPWR VGND VDDARRAY! VSS!"
   ],
 
   "//": "PDN: Skip connecting the SRAM by pdngen; it is powered by ExtendPowerStripes instead.",

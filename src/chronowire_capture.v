@@ -83,11 +83,72 @@ module chronowire_capture (
     wire mem_men = mem_wen || mem_ren;
     wire [7:0] mem_addr = mem_wen ? mem_write_addr : mem_read_addr;
     wire [15:0] mem_dout;
+    wire [15:0] trace_data_word;
 
+    // LibreLane-only x4 buffers keep every SRAM input within its 30/70%
+    // transition limit and give every SRAM output exactly one nearby sink.
+    // Simulation uses plain wires, so behavior and timing are unchanged.
+    wire mem_ren_pin;
+    wire mem_men_pin;
+    wire mem_wen_pin;
+    wire [7:0] mem_addr_pin;
+    wire [15:0] mem_din_pin;
+`ifdef __librelane__
+    sg13cmos5l_buf_4 u_ren_drv (.A(mem_ren), .X(mem_ren_pin));
+    sg13cmos5l_buf_4 u_men_drv (.A(mem_men), .X(mem_men_pin));
+    sg13cmos5l_buf_4 u_wen_drv (.A(mem_wen), .X(mem_wen_pin));
+    sg13cmos5l_buf_4 u_addr_drv_0 (.A(mem_addr[0]), .X(mem_addr_pin[0]));
+    sg13cmos5l_buf_4 u_addr_drv_1 (.A(mem_addr[1]), .X(mem_addr_pin[1]));
+    sg13cmos5l_buf_4 u_addr_drv_2 (.A(mem_addr[2]), .X(mem_addr_pin[2]));
+    sg13cmos5l_buf_4 u_addr_drv_3 (.A(mem_addr[3]), .X(mem_addr_pin[3]));
+    sg13cmos5l_buf_4 u_addr_drv_4 (.A(mem_addr[4]), .X(mem_addr_pin[4]));
+    sg13cmos5l_buf_4 u_addr_drv_5 (.A(mem_addr[5]), .X(mem_addr_pin[5]));
+    sg13cmos5l_buf_4 u_addr_drv_6 (.A(mem_addr[6]), .X(mem_addr_pin[6]));
+    sg13cmos5l_buf_4 u_addr_drv_7 (.A(mem_addr[7]), .X(mem_addr_pin[7]));
+    sg13cmos5l_buf_4 u_din_drv_0 (.A(mem_write_data[0]), .X(mem_din_pin[0]));
+    sg13cmos5l_buf_4 u_din_drv_1 (.A(mem_write_data[1]), .X(mem_din_pin[1]));
+    sg13cmos5l_buf_4 u_din_drv_2 (.A(mem_write_data[2]), .X(mem_din_pin[2]));
+    sg13cmos5l_buf_4 u_din_drv_3 (.A(mem_write_data[3]), .X(mem_din_pin[3]));
+    sg13cmos5l_buf_4 u_din_drv_4 (.A(mem_write_data[4]), .X(mem_din_pin[4]));
+    sg13cmos5l_buf_4 u_din_drv_5 (.A(mem_write_data[5]), .X(mem_din_pin[5]));
+    sg13cmos5l_buf_4 u_din_drv_6 (.A(mem_write_data[6]), .X(mem_din_pin[6]));
+    sg13cmos5l_buf_4 u_din_drv_7 (.A(mem_write_data[7]), .X(mem_din_pin[7]));
+    sg13cmos5l_buf_4 u_din_drv_8 (.A(mem_write_data[8]), .X(mem_din_pin[8]));
+    sg13cmos5l_buf_4 u_din_drv_9 (.A(mem_write_data[9]), .X(mem_din_pin[9]));
+    sg13cmos5l_buf_4 u_din_drv_10 (.A(mem_write_data[10]), .X(mem_din_pin[10]));
+    sg13cmos5l_buf_4 u_din_drv_11 (.A(mem_write_data[11]), .X(mem_din_pin[11]));
+    sg13cmos5l_buf_4 u_din_drv_12 (.A(mem_write_data[12]), .X(mem_din_pin[12]));
+    sg13cmos5l_buf_4 u_din_drv_13 (.A(mem_write_data[13]), .X(mem_din_pin[13]));
+    sg13cmos5l_buf_4 u_din_drv_14 (.A(mem_write_data[14]), .X(mem_din_pin[14]));
+    sg13cmos5l_buf_4 u_din_drv_15 (.A(mem_write_data[15]), .X(mem_din_pin[15]));
+    sg13cmos5l_buf_4 u_dout_buf_0 (.A(mem_dout[0]), .X(trace_data_word[0]));
+    sg13cmos5l_buf_4 u_dout_buf_1 (.A(mem_dout[1]), .X(trace_data_word[1]));
+    sg13cmos5l_buf_4 u_dout_buf_2 (.A(mem_dout[2]), .X(trace_data_word[2]));
+    sg13cmos5l_buf_4 u_dout_buf_3 (.A(mem_dout[3]), .X(trace_data_word[3]));
+    sg13cmos5l_buf_4 u_dout_buf_4 (.A(mem_dout[4]), .X(trace_data_word[4]));
+    sg13cmos5l_buf_4 u_dout_buf_5 (.A(mem_dout[5]), .X(trace_data_word[5]));
+    sg13cmos5l_buf_4 u_dout_buf_6 (.A(mem_dout[6]), .X(trace_data_word[6]));
+    sg13cmos5l_buf_4 u_dout_buf_7 (.A(mem_dout[7]), .X(trace_data_word[7]));
+    sg13cmos5l_buf_4 u_dout_buf_8 (.A(mem_dout[8]), .X(trace_data_word[8]));
+    sg13cmos5l_buf_4 u_dout_buf_9 (.A(mem_dout[9]), .X(trace_data_word[9]));
+    sg13cmos5l_buf_4 u_dout_buf_10 (.A(mem_dout[10]), .X(trace_data_word[10]));
+    sg13cmos5l_buf_4 u_dout_buf_11 (.A(mem_dout[11]), .X(trace_data_word[11]));
+    sg13cmos5l_buf_4 u_dout_buf_12 (.A(mem_dout[12]), .X(trace_data_word[12]));
+    sg13cmos5l_buf_4 u_dout_buf_13 (.A(mem_dout[13]), .X(trace_data_word[13]));
+    sg13cmos5l_buf_4 u_dout_buf_14 (.A(mem_dout[14]), .X(trace_data_word[14]));
+    sg13cmos5l_buf_4 u_dout_buf_15 (.A(mem_dout[15]), .X(trace_data_word[15]));
+`else
+    assign mem_ren_pin = mem_ren;
+    assign mem_men_pin = mem_men;
+    assign mem_wen_pin = mem_wen;
+    assign mem_addr_pin = mem_addr;
+    assign mem_din_pin = mem_write_data;
+    assign trace_data_word = mem_dout;
+`endif
     RM_IHPSG13_1P_256x16_c2_bm_bist u_trace_sram (
-        .A_CLK(clk), .A_MEN(mem_men), .A_WEN(mem_wen), .A_REN(mem_ren),
-        .A_ADDR(mem_addr),
-        .A_DIN(mem_write_data), .A_DLY(1'b1), .A_DOUT(mem_dout), .A_BM(16'hffff),
+        .A_CLK(clk), .A_MEN(mem_men_pin), .A_WEN(mem_wen_pin), .A_REN(mem_ren_pin),
+        .A_ADDR(mem_addr_pin),
+        .A_DIN(mem_din_pin), .A_DLY(1'b1), .A_DOUT(mem_dout), .A_BM(16'hffff),
         .A_BIST_CLK(1'b0), .A_BIST_EN(1'b0), .A_BIST_MEN(1'b0), .A_BIST_WEN(1'b0),
         .A_BIST_REN(1'b0), .A_BIST_ADDR(8'd0), .A_BIST_DIN(16'd0), .A_BIST_BM(16'd0)
     );
@@ -135,11 +196,11 @@ module chronowire_capture (
                         read_state <= 2'd1;
                     end
                     2'd1: begin
-                        read_lo <= mem_dout;
+                        read_lo <= trace_data_word;
                         read_state <= 2'd2;
                     end
                     default: begin
-                        read_hi <= mem_dout;
+                        read_hi <= trace_data_word;
                         read_state <= 2'd0;
                     end
                 endcase

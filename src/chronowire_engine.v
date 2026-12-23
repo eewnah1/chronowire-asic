@@ -98,15 +98,77 @@ module chronowire_engine #(
     wire mem_ren = !prog_write && run;
     wire mem_men = mem_wen || mem_ren;
 
+    wire [15:0] mem_dout;
+
+    // LibreLane-only x4 buffers keep every SRAM input within its 30/70%
+    // transition limit and give every SRAM output exactly one nearby sink.
+    // Simulation uses plain wires, so behavior and timing are unchanged.
+    wire mem_ren_pin;
+    wire mem_men_pin;
+    wire mem_wen_pin;
+    wire [7:0] mem_addr_pin;
+    wire [15:0] mem_din_pin;
+`ifdef __librelane__
+    sg13cmos5l_buf_4 u_ren_drv (.A(mem_ren), .X(mem_ren_pin));
+    sg13cmos5l_buf_4 u_men_drv (.A(mem_men), .X(mem_men_pin));
+    sg13cmos5l_buf_4 u_wen_drv (.A(mem_wen), .X(mem_wen_pin));
+    sg13cmos5l_buf_4 u_addr_drv_0 (.A(mem_addr[0]), .X(mem_addr_pin[0]));
+    sg13cmos5l_buf_4 u_addr_drv_1 (.A(mem_addr[1]), .X(mem_addr_pin[1]));
+    sg13cmos5l_buf_4 u_addr_drv_2 (.A(mem_addr[2]), .X(mem_addr_pin[2]));
+    sg13cmos5l_buf_4 u_addr_drv_3 (.A(mem_addr[3]), .X(mem_addr_pin[3]));
+    sg13cmos5l_buf_4 u_addr_drv_4 (.A(mem_addr[4]), .X(mem_addr_pin[4]));
+    sg13cmos5l_buf_4 u_addr_drv_5 (.A(mem_addr[5]), .X(mem_addr_pin[5]));
+    sg13cmos5l_buf_4 u_addr_drv_6 (.A(mem_addr[6]), .X(mem_addr_pin[6]));
+    sg13cmos5l_buf_4 u_addr_drv_7 (.A(mem_addr[7]), .X(mem_addr_pin[7]));
+    sg13cmos5l_buf_4 u_din_drv_0 (.A(prog_data[0]), .X(mem_din_pin[0]));
+    sg13cmos5l_buf_4 u_din_drv_1 (.A(prog_data[1]), .X(mem_din_pin[1]));
+    sg13cmos5l_buf_4 u_din_drv_2 (.A(prog_data[2]), .X(mem_din_pin[2]));
+    sg13cmos5l_buf_4 u_din_drv_3 (.A(prog_data[3]), .X(mem_din_pin[3]));
+    sg13cmos5l_buf_4 u_din_drv_4 (.A(prog_data[4]), .X(mem_din_pin[4]));
+    sg13cmos5l_buf_4 u_din_drv_5 (.A(prog_data[5]), .X(mem_din_pin[5]));
+    sg13cmos5l_buf_4 u_din_drv_6 (.A(prog_data[6]), .X(mem_din_pin[6]));
+    sg13cmos5l_buf_4 u_din_drv_7 (.A(prog_data[7]), .X(mem_din_pin[7]));
+    sg13cmos5l_buf_4 u_din_drv_8 (.A(prog_data[8]), .X(mem_din_pin[8]));
+    sg13cmos5l_buf_4 u_din_drv_9 (.A(prog_data[9]), .X(mem_din_pin[9]));
+    sg13cmos5l_buf_4 u_din_drv_10 (.A(prog_data[10]), .X(mem_din_pin[10]));
+    sg13cmos5l_buf_4 u_din_drv_11 (.A(prog_data[11]), .X(mem_din_pin[11]));
+    sg13cmos5l_buf_4 u_din_drv_12 (.A(prog_data[12]), .X(mem_din_pin[12]));
+    sg13cmos5l_buf_4 u_din_drv_13 (.A(prog_data[13]), .X(mem_din_pin[13]));
+    sg13cmos5l_buf_4 u_din_drv_14 (.A(prog_data[14]), .X(mem_din_pin[14]));
+    sg13cmos5l_buf_4 u_din_drv_15 (.A(prog_data[15]), .X(mem_din_pin[15]));
+    sg13cmos5l_buf_4 u_dout_buf_0 (.A(mem_dout[0]), .X(instr[0]));
+    sg13cmos5l_buf_4 u_dout_buf_1 (.A(mem_dout[1]), .X(instr[1]));
+    sg13cmos5l_buf_4 u_dout_buf_2 (.A(mem_dout[2]), .X(instr[2]));
+    sg13cmos5l_buf_4 u_dout_buf_3 (.A(mem_dout[3]), .X(instr[3]));
+    sg13cmos5l_buf_4 u_dout_buf_4 (.A(mem_dout[4]), .X(instr[4]));
+    sg13cmos5l_buf_4 u_dout_buf_5 (.A(mem_dout[5]), .X(instr[5]));
+    sg13cmos5l_buf_4 u_dout_buf_6 (.A(mem_dout[6]), .X(instr[6]));
+    sg13cmos5l_buf_4 u_dout_buf_7 (.A(mem_dout[7]), .X(instr[7]));
+    sg13cmos5l_buf_4 u_dout_buf_8 (.A(mem_dout[8]), .X(instr[8]));
+    sg13cmos5l_buf_4 u_dout_buf_9 (.A(mem_dout[9]), .X(instr[9]));
+    sg13cmos5l_buf_4 u_dout_buf_10 (.A(mem_dout[10]), .X(instr[10]));
+    sg13cmos5l_buf_4 u_dout_buf_11 (.A(mem_dout[11]), .X(instr[11]));
+    sg13cmos5l_buf_4 u_dout_buf_12 (.A(mem_dout[12]), .X(instr[12]));
+    sg13cmos5l_buf_4 u_dout_buf_13 (.A(mem_dout[13]), .X(instr[13]));
+    sg13cmos5l_buf_4 u_dout_buf_14 (.A(mem_dout[14]), .X(instr[14]));
+    sg13cmos5l_buf_4 u_dout_buf_15 (.A(mem_dout[15]), .X(instr[15]));
+`else
+    assign mem_ren_pin = mem_ren;
+    assign mem_men_pin = mem_men;
+    assign mem_wen_pin = mem_wen;
+    assign mem_addr_pin = mem_addr;
+    assign mem_din_pin = prog_data;
+    assign instr = mem_dout;
+`endif
     RM_IHPSG13_1P_256x16_c2_bm_bist u_sram (
         .A_CLK(clk),
-        .A_MEN(mem_men),
-        .A_WEN(mem_wen),
-        .A_REN(mem_ren),
-        .A_ADDR(mem_addr),
-        .A_DIN(prog_data),
+        .A_MEN(mem_men_pin),
+        .A_WEN(mem_wen_pin),
+        .A_REN(mem_ren_pin),
+        .A_ADDR(mem_addr_pin),
+        .A_DIN(mem_din_pin),
         .A_DLY(1'b1),
-        .A_DOUT(instr),
+        .A_DOUT(mem_dout),
         .A_BM(16'hffff),
         .A_BIST_CLK(1'b0),
         .A_BIST_EN(1'b0),

@@ -72,6 +72,18 @@
   "//": "Draw same-layer Metal4 bridge stripes onto the SRAM supply columns before pdngen.",
   "FP_PDN_CFG": "dir::pdn_cfg.tcl",
 
+  "//": "Post-route design repair bounds long wires and resizes paths with less than 8 ns estimated setup slack.",
+  "//": "buf_1 is excluded so repeaters on SRAM control/address inputs have enough drive strength.",
+  "PL_RESIZER_SETUP_SLACK_MARGIN": 8.0,
+  "RUN_POST_GRT_RESIZER_TIMING": 1,
+  "GRT_RESIZER_SETUP_SLACK_MARGIN": 8.0,
+  "RUN_POST_GRT_DESIGN_REPAIR": 1,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 220,
+  "SYNTH_BUFFER_CELL": "sg13cmos5l_buf_2/A/X",
+  "EXTRA_EXCLUDED_CELLS": [
+    "sg13cmos5l_buf_1"
+  ],
+
   "//": "Magic DRC flags many errors inside the SRAM macro (seen in the SG13G2 SRAM projects).",
   "//": "The Tiny Tapeout precheck runs the full KLayout DRC deck on the final GDS instead.",
   "RUN_MAGIC_DRC": 0,

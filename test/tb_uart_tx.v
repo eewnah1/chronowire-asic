@@ -28,7 +28,7 @@ module tb_uart_tx;
         if (last_edge != 0) begin
             width = ($time - last_edge) / 20;
             edge_count = edge_count + 1;
-            $display("EDGE %0d level=%b width_cycles=%0d", edge_count, pins_out[0], width);
+            $display("EDGE %0d cycle=%0d level=%b width_cycles=%0d", edge_count, $time/20, pins_out[0], width);
             if (edge_count >= 3 && edge_count <= 11 && width != 32) errors = errors + 1;
         end
         last_edge = $time;
@@ -41,9 +41,12 @@ module tb_uart_tx;
         repeat(2) @(posedge clk); load_image(80);
         @(negedge clk);
         dut.rx_fifo[0] = 8'h55;
-        dut.rx_count = 1;
+        dut.rx_fifo[1] = 8'ha5;
+        dut.rx_fifo[2] = 8'h00;
+        dut.rx_fifo[3] = 8'hff;
+        dut.rx_count = 4;
         run=1;
-        repeat(500) @(posedge clk);
+        repeat(1500) @(posedge clk);
         $display("UART edge_count=%0d errors=%0d", edge_count, errors);
         if (edge_count < 10) begin $display("FAIL too few edges"); $fatal; end
         if (errors != 0) begin $display("FAIL timing errors"); $fatal; end

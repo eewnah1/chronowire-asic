@@ -27,5 +27,5 @@ bitoutdone:
     nop
     nop
     out 0x01          ; stop bit / idle
-    delay 23
+    delay 27          ; preserve a full 32-cycle stop bit before back-to-back frames
     jmp next

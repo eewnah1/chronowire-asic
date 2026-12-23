@@ -158,6 +158,7 @@ rxbit:
 rxdata0:
     nop
     nop
+    nop               ; balance the jmp on the data-one path
 rxdatadone:
     out 0x02
     delay 2

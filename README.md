@@ -13,7 +13,7 @@ The design goal is not to hard-wire UART, SPI or I²C. Those protocols are firmw
 - Shared event flags for inter-engine coordination.
 - 128-entry timestamped edge-capture ring buffer backed by one IHP SRAM macro, with host CSR readout.
 - One-shot trigger-conditioned fault injection that can invert selected pin transitions without changing firmware.
-- Python assembler, randomized differential reference-model regression, targeted RTL mutation testing, and trace-to-replay firmware generation in `tools/`.
+- Python assembler with static counted-loop timing proofs, randomized differential reference-model regression, targeted RTL mutation testing, and trace-to-replay firmware generation in `tools/`.
 
 The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work.
 

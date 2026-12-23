@@ -47,6 +47,7 @@ data0:
     delay 8
     oe 0x01          ; CLOCK released, DATA held low
     delay 8
+    nop               ; balance the jmp on the data-one path
 datadone:
     alu r0, r0, shr
     alu r3, r2, sub

@@ -60,6 +60,8 @@ Current ISA v0.1:
 
 This ISA is a deliberately small foundation, not the final feature ceiling. The verifier treats variable-latency operations (`wait`, FIFO operations) separately from statically bounded straight-line instruction timing.
 
+The assembler's `--strict-timing` mode enumerates leaf backward conditional loops and proves that every data-dependent path through each loop has the same cycle cost. It currently proves the timing-critical UART/SPI/JTAG/PS2/SWD bit loops. Variable-latency protocols such as I²C clock stretching are checked by protocol simulation instead; a loop containing `wait` or a FIFO operation is not silently claimed to be statically constant-time.
+
 ## Host interface
 
 The host port is an oversampled SPI mode-0 target. It is intended to be driven by the RP2350 on the Tiny Tapeout demo board at a rate slow enough for reliable oversampling.
@@ -108,7 +110,7 @@ Implemented in the current snapshot:
 - host program loading, CSR access and FIFO command paths;
 - pin ownership multiplexing;
 - SRAM-backed timestamped capture, host trace-window readout and one-shot trigger/fault logic;
-- assembler, executable Python reference model, and randomized RTL/model differential regression and targeted mutation testing;
+- assembler with static leaf-loop timing proofs, executable Python reference model, randomized RTL/model differential regression, and targeted mutation testing;
 - direct engine and host-programmed smoke simulations;
 - RTL evidence for UART TX/RX, SPI mode-0 full duplex, I²C open-drain write, JTAG Shift-DR navigation, PS/2 device transmit framing, SWD IDCODE read, host trace readout, controlled fault injection, and capture-derived UART replay with a deliberately mutated replay variant.
 

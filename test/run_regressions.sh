@@ -8,6 +8,10 @@ assemble() {
     python3 ../tools/chronowire_asm.py "../programs/$1.cw" -o "$1.hex" --check > "output/$1.asm.log"
 }
 
+assemble_strict() {
+    python3 ../tools/chronowire_asm.py "../programs/$1.cw" -o "$1.hex" --check --strict-timing > "output/$1.asm.log"
+}
+
 run_iverilog() {
     local name="$1"; shift
     iverilog -g2012 -DFUNCTIONAL -DSIM -o "output/$name.vvp" "$@" >"output/$name.build.log" 2>&1
@@ -29,14 +33,14 @@ run_uart_tx() {
     python3 ../tools/decode_uart_tx_log.py output/uart_tx.log
 }
 
-assemble blink
-assemble uart_tx
-assemble uart_rx
-assemble spi_master
+assemble_strict blink
+assemble_strict uart_tx
+assemble_strict uart_rx
+assemble_strict spi_master
 assemble i2c_write
-assemble jtag_dr
-assemble ps2_tx
-assemble swd_idcode
+assemble_strict jtag_dr
+assemble_strict ps2_tx
+assemble_strict swd_idcode
 
 run_iverilog engine_smoke tb_engine.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_uart_tx

@@ -80,12 +80,67 @@ def static_cycles(words):
         out.append((pc,op,cycles))
     return out
 
+
+def instruction_cost(w):
+    op=w>>12
+    if op==0: return (w&0xfff)+1
+    if op in (7,11,12): return None
+    return 1
+
+def successors(pc,w):
+    op=w>>12
+    target=w&0xff
+    if op==8: return [target]
+    if op in (9,10): return [pc+1,target]
+    return [pc+1]
+
+def analyze_counted_loops(words, max_paths=256, max_len=160):
+    """Enumerate acyclic body costs for backward conditional branches.
+
+    Unconditional backward jumps are service loops rather than counted timing
+    loops, so they are intentionally not reported as timing-check failures.
+    Returns (loops, unknowns). Each loop entry is (header, branch_pc, costs).
+    """
+    loops=[]; unknown=[]
+    n=len(words)
+    for pc,w in enumerate(words):
+        op=w>>12
+        target=w&0xff
+        if op not in (9,10) or target>pc or target>=n:
+            continue
+        costs=[]
+        # state: (pc, cost, depth). The final branch cost is included exactly once.
+        stack=[(target,0,0)]
+        complete=True
+        while stack:
+            cur,cost,depth=stack.pop()
+            if cur>=n or depth>max_len or len(costs)>max_paths:
+                complete=False; break
+            c=instruction_cost(words[cur])
+            if c is None:
+                complete=False; break
+            cost+=c
+            if cur==pc:
+                costs.append(cost)
+                continue
+            # Nested backward control flow makes exact static enumeration unreliable.
+            if cur<target:
+                complete=False; break
+            for succ in successors(cur,words[cur]):
+                stack.append((succ,cost,depth+1))
+        if not complete or not costs:
+            unknown.append((target,pc))
+        else:
+            loops.append((target,pc,sorted(set(costs))))
+    return loops,unknown
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument('source')
     ap.add_argument('-o','--output')
     ap.add_argument('--check',action='store_true')
     ap.add_argument('--memh',action='store_true')
+    ap.add_argument('--strict-timing',action='store_true')
     a=ap.parse_args()
     text=open(a.source).read()
     words,labels,lines=assemble(text)
@@ -94,6 +149,30 @@ def main():
         for pc,op,cyc in static_cycles(words):
             if cyc is None: bad.append((pc,op))
         print(f"{len(words)} words; {len(labels)} labels; data-dependent ops: {len(bad)}")
+        loops,unknown=analyze_counted_loops(words)
+        uneven=[]
+        for header,branch,costs in loops:
+            print(f"timing loop {header}->{branch}: cycle costs {','.join(map(str,costs))}")
+            if len(costs)!=1: uneven.append((header,branch,costs))
+        leaf_unknown=[]
+        for header,branch in unknown:
+            nested=False
+            for inner_pc in range(header, branch):
+                iw=words[inner_pc]
+                if iw>>12 in (9,10) and (iw&0xff) <= inner_pc:
+                    nested=True
+                    break
+            if nested:
+                print(f"container loop {header}->{branch}: contains a checked inner loop")
+            else:
+                print(f"timing loop {header}->{branch}: unproven")
+                leaf_unknown.append((header,branch))
+        if a.strict_timing and (uneven or leaf_unknown):
+            for header,branch,costs in uneven:
+                print(f"FAIL uneven counted-loop paths {header}->{branch}: {costs}",file=sys.stderr)
+            for header,branch in leaf_unknown:
+                print(f"FAIL unproven counted loop {header}->{branch}",file=sys.stderr)
+            raise SystemExit(1)
     data='\n'.join(f'{w:04x}' for w in words)+'\n'
     if a.output: open(a.output,'w').write(data)
     else: print(data,end='')

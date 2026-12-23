@@ -84,7 +84,7 @@ def generate(outdir,period,value):
         cw=outdir/f'uart_replay_{name}.cw'
         hx=outdir/f'uart_replay_{name}.hex'
         cw.write_text(text)
-        subprocess.run([sys.executable,str(asm),str(cw),'-o',str(hx),'--check'],check=True,stdout=subprocess.DEVNULL)
+        subprocess.run([sys.executable,str(asm),str(cw),'-o',str(hx),'--check','--strict-timing'],check=True,stdout=subprocess.DEVNULL)
     (outdir/'uart_replay_meta.env').write_text(f'PERIOD={period}\nCLEAN_BYTE={value:02x}\nMUTATED_BYTE={mutated:02x}\n')
     return mutated
 

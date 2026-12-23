@@ -1,0 +1,45 @@
+# Tiny Tapeout project information
+project:
+  title:        "Chronowire"
+  author:       "Han Tan"
+  discord:      ""
+  description:  "Cycle-precise programmable protocol emulator with timestamped capture, triggers and controlled wire-fault injection"
+  language:     "Verilog"
+  clock_hz:     50000000
+  tiles:        "8x4"
+  top_module:   "tt_um_chronowire"
+  source_files:
+    - "project.v"
+    - "chronowire_engine.v"
+    - "chronowire_host.v"
+    - "chronowire_capture.v"
+
+pinout:
+  ui[0]: "Host SPI SCLK"
+  ui[1]: "Host SPI MOSI"
+  ui[2]: "Host SPI CS_N"
+  ui[3]: "Auxiliary trigger input"
+  ui[4]: "Reserved input 4"
+  ui[5]: "Reserved input 5"
+  ui[6]: "Reserved input 6"
+  ui[7]: "Reserved input 7"
+
+  uo[0]: "Host SPI MISO"
+  uo[1]: "Interrupt / trigger status"
+  uo[2]: "Fault injector active"
+  uo[3]: "Trigger fired"
+  uo[4]: "Capture overflow"
+  uo[5]: "Capture count bit 0"
+  uo[6]: "Capture count bit 1"
+  uo[7]: "Capture count bit 2"
+
+  uio[0]: "Protocol pin 0"
+  uio[1]: "Protocol pin 1"
+  uio[2]: "Protocol pin 2"
+  uio[3]: "Protocol pin 3"
+  uio[4]: "Protocol pin 4"
+  uio[5]: "Protocol pin 5"
+  uio[6]: "Protocol pin 6"
+  uio[7]: "Protocol pin 7"
+
+yaml_version: 6

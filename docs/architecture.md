@@ -112,7 +112,7 @@ Implemented in the current snapshot:
 - SRAM-backed timestamped capture, host trace-window readout and one-shot trigger/fault logic;
 - assembler with static leaf-loop timing proofs, executable Python reference model, randomized RTL/model differential regression, and targeted mutation testing;
 - direct engine and host-programmed smoke simulations;
-- RTL evidence for UART TX/RX, SPI mode-0 full duplex, I²C open-drain write, JTAG Shift-DR navigation, PS/2 device transmit framing, SWD IDCODE read, WS2812 GRB stream generation, host trace readout, controlled fault injection, and capture-derived UART replay with a deliberately mutated replay variant.
+- RTL evidence for UART TX/RX, SPI mode-0 full duplex, I²C open-drain write, JTAG Shift-DR navigation, PS/2 device transmit framing, SWD IDCODE read, WS2812 GRB stream generation, 1-Wire reset/presence/write-slot control, host trace readout, controlled fault injection, and capture-derived UART replay with a deliberately mutated replay variant.
 
 Known limitations:
 
@@ -120,6 +120,6 @@ Known limitations:
 - simultaneous same-cycle pin edges are arbitrated, and minimum-one-clock-spaced edges are not yet losslessly queued;
 - UART/SPI/I²C/JTAG/SWD/PS2 evidence uses independent RTL or Python protocol models; broader external decoder conformance and gate-level protocol regressions are still hardening work;
 - no formal proof evidence is claimed yet;
-- 1-Wire, DMX512 and the remaining showcase protocols are not yet implemented.
+- DMX512, CAN and the remaining showcase protocols are not yet implemented.
 
 These limitations are explicit so that later claims can be tied to reproducible evidence rather than inferred from the architecture narrative.

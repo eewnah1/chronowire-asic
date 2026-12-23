@@ -22,6 +22,11 @@ module tb_engine;
         repeat(2) @(posedge clk); run=1;
         repeat(180) @(posedge clk);
         $display("FINISH pins_out=%02x pins_oe=%02x pc=%02x", pins_out, pins_oe, dut.pc);
+        if (dut.pc !== 8'h0a || pins_out[0] !== 1'b0 || pins_oe[0] !== 1'b1) begin
+            $display("FAIL engine smoke state");
+            $fatal;
+        end
+        $display("PASS engine smoke");
         $finish;
     end
 endmodule

@@ -60,6 +60,9 @@ module chronowire_engine #(
 
     wire rx_empty = (rx_count == 0);
     wire tx_full = (tx_count == 16);
+    wire engine_execute = run && run_d && active && (delay_count == 0);
+    wire do_tx_push = engine_execute && (opcode == 4'hb) && !tx_full;
+    wire do_rx_pop = engine_execute && (opcode == 4'hc) && !rx_empty;
 
     reg [15:0] alu_result;
     reg event_write;
@@ -88,12 +91,20 @@ module chronowire_engine #(
             if (host_rx_we && !host_rx_full) begin
                 rx_fifo[rx_wr] <= host_rx_data;
                 rx_wr <= rx_wr + 4'd1;
-                rx_count <= rx_count + 5'd1;
             end
             if (host_tx_rd && !host_tx_empty) begin
                 tx_rd <= tx_rd + 4'd1;
-                tx_count <= tx_count - 5'd1;
             end
+            case ({host_rx_we && !host_rx_full, do_rx_pop})
+                2'b10: rx_count <= rx_count + 5'd1;
+                2'b01: rx_count <= rx_count - 5'd1;
+                default: rx_count <= rx_count;
+            endcase
+            case ({do_tx_push, host_tx_rd && !host_tx_empty})
+                2'b10: tx_count <= tx_count + 5'd1;
+                2'b01: tx_count <= tx_count - 5'd1;
+                default: tx_count <= tx_count;
+            endcase
 
             if (!run) begin
                 active <= 1'b0;
@@ -159,11 +170,11 @@ module chronowire_engine #(
                     4'h8: begin  // JMP absolute
                         pc <= imm8;
                     end
-                    4'h9: begin  // JZ rs, absolute (uses zero flag if rs==7, otherwise regs[rs]==0)
+                    4'h9: begin  // JZ rd, absolute (uses zero flag if rd==7, otherwise regs[rd]==0)
                         if ((rd == 3'd7) ? zero : (regs[rd] == 0)) pc <= imm8;
                         else pc <= pc + 8'd1;
                     end
-                    4'ha: begin  // JNZ rs, absolute
+                    4'ha: begin  // JNZ rd, absolute
                         if (!((rd == 3'd7) ? zero : (regs[rd] == 0))) pc <= imm8;
                         else pc <= pc + 8'd1;
                     end
@@ -171,7 +182,6 @@ module chronowire_engine #(
                         if (!tx_full) begin
                             tx_fifo[tx_wr] <= regs[rs][7:0];
                             tx_wr <= tx_wr + 4'd1;
-                            tx_count <= tx_count + 5'd1;
                             pc <= pc + 8'd1;
                         end
                     end
@@ -179,7 +189,6 @@ module chronowire_engine #(
                         if (!rx_empty) begin
                             regs[rd] <= {8'd0, rx_fifo[rx_rd]};
                             rx_rd <= rx_rd + 4'd1;
-                            rx_count <= rx_count - 5'd1;
                             zero <= (rx_fifo[rx_rd] == 0);
                             pc <= pc + 8'd1;
                         end

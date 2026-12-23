@@ -1,25 +1,31 @@
-; UART 8N1 transmit skeleton at a test bit period of 32 core cycles.
-; Data bytes arrive in the host-to-engine FIFO. Pin 0 is TX, idle high.
+; UART 8N1 transmitter, LSB-first, pin 0.
+; The default bit period is 32 core clocks. DELAY immediates are part of the
+; timing contract: data-bit spacing is BIT_PERIOD-9, start spacing is BIT_PERIOD-5.
     oe 0x01
-    out 0x01
+    out 0x01          ; idle high
+    ldi r2, 1         ; constant one for mask/subtract
 next:
-    pop r0
-    ldi r1, 8
+    pop r0            ; host-supplied byte
+    ldi r1, 8         ; bit count
     out 0x00          ; start bit
-    delay 27          ; start bit total budget, conservatively aligned by checker
+    delay 27          ; 32 - 5 cycles to first data-bit drive
 bitloop:
-    alu r0, r0, shr
-    jz r7, send_zero  ; placeholder static branch; refined in ISA v0.2
-send_one:
+    alu r3, r0, mov
+    alu r3, r2, and
+    jz r3, bitzero
     out 0x01
-    jmp bitdone
-send_zero:
+    jmp bitoutdone
+bitzero:
     out 0x00
-bitdone:
-    delay 27
-    ldi r2, 1
+    nop               ; balance high/low branch timing exactly
+bitoutdone:
+    delay 23          ; 32 - 9 cycles between adjacent data-bit drives
+    alu r0, r0, shr
     alu r1, r2, sub
     jnz r1, bitloop
+    nop               ; final bit-to-stop padding: branch-not-taken path is 3 cycles shorter
+    nop
+    nop
     out 0x01          ; stop bit / idle
-    delay 27
+    delay 23
     jmp next

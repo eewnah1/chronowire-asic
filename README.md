@@ -25,7 +25,7 @@ Run the complete direct RTL evidence suite (requires Icarus Verilog and Python 3
 test/run_regressions.sh
 ```
 
-Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI mode-0 full duplex against an independent target model, open-drain I²C writes with ACK status, JTAG Shift-DR navigation, PS/2 open-drain transmit framing, SWD IDCODE reads, host trace readout, trigger-controlled fault injection, and an end-to-end UART capture-to-replay demonstration. In the replay demonstration, hardware trace records are decoded by an independent Python script, regenerated as Chronowire firmware, and externally decoded again in both clean and deliberately mutated forms. The reference model is checked against randomized RTL execution across independent seeds. The Tiny Tapeout cocotb smoke test runs with:
+Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI mode-0 full duplex against an independent target model, open-drain I²C writes with ACK status, JTAG Shift-DR navigation, PS/2 open-drain transmit framing, SWD IDCODE reads, WS2812 GRB stream timing, host trace readout, trigger-controlled fault injection, and an end-to-end UART capture-to-replay demonstration. In the replay demonstration, hardware trace records are decoded by an independent Python script, regenerated as Chronowire firmware, and externally decoded again in both clean and deliberately mutated forms. The reference model is checked against randomized RTL execution across independent seeds. The Tiny Tapeout cocotb smoke test runs with:
 
 ```sh
 cd test

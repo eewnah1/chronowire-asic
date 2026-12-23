@@ -50,6 +50,8 @@ run_iverilog i2c_write tb_i2c_write.v ../src/chronowire_engine.v sram_model/RM_I
 run_iverilog jtag_dr tb_jtag_dr.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog ps2_tx tb_ps2_tx.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog swd_idcode tb_swd_idcode.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog ws2812 tb_ws2812.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+python3 ../tools/decode_ws2812_log.py output/ws2812.log
 run_iverilog top_smoke tb_top.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog capture_host tb_capture_host.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog capture_uart tb_capture_uart.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v

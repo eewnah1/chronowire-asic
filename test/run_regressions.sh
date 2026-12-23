@@ -41,6 +41,8 @@ assemble i2c_write
 assemble_strict jtag_dr
 assemble_strict ps2_tx
 assemble_strict swd_idcode
+assemble ws2812
+assemble onewire_write
 
 run_iverilog engine_smoke tb_engine.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_uart_tx

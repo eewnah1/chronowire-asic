@@ -13,6 +13,7 @@ project:
     - "chronowire_engine.v"
     - "chronowire_host.v"
     - "chronowire_capture.v"
+    - "sram_bb.v"
 
 pinout:
   ui[0]: "Host SPI SCLK"

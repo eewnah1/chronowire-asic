@@ -8,16 +8,22 @@ module tb_spi_master;
     reg [7:0] slave_shift;
     reg [7:0] slave_received;
     integer slave_bits;
+    reg prog_we;
+    reg [7:0] prog_addr;
+    reg [15:0] prog_data;
+    reg [15:0] image [0:255];
     always #10 clk=~clk;
 
     chronowire_engine dut(
         .clk(clk), .rst_n(rst_n), .run(run), .pins_in(pins_in),
         .pins_out(pins_out), .pins_oe(pins_oe),
-        .prog_we(1'b0), .prog_addr(8'd0), .prog_data(16'd0),
+        .prog_we(prog_we), .prog_addr(prog_addr), .prog_data(prog_data),
         .host_rx_we(1'b0), .host_rx_data(8'd0), .host_rx_full(),
         .host_tx_rd(1'b0), .host_tx_data(), .host_tx_empty(),
         .running(), .pc_out(), .event_out(), .event_in(16'd0)
     );
+`include "engine_load.vh"
+
 
     // Independent mode-0 SPI slave model. It changes MISO after falling SCLK
     // edges and captures MOSI on rising SCLK edges while CS_N is low.
@@ -48,9 +54,9 @@ module tb_spi_master;
         slave_shift = 8'h00;
         slave_received = 8'h00;
         slave_bits = 0;
-        $readmemh("spi_master.hex", dut.progmem);
+        $readmemh("spi_master.hex", image);
         repeat(4) @(posedge clk); rst_n=1;
-        repeat(2) @(posedge clk);
+        repeat(2) @(posedge clk); load_image(80);
         @(negedge clk);
         dut.rx_fifo[0] = 8'ha5;
         dut.rx_count = 1;

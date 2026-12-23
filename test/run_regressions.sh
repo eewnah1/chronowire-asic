@@ -10,7 +10,7 @@ assemble() {
 
 run_iverilog() {
     local name="$1"; shift
-    iverilog -g2012 -o "output/$name.vvp" "$@" >"output/$name.build.log" 2>&1
+    iverilog -g2012 -DFUNCTIONAL -DSIM -o "output/$name.vvp" "$@" >"output/$name.build.log" 2>&1
     timeout 30s vvp "output/$name.vvp" >"output/$name.log" 2>&1 || {
         cat "output/$name.log"
         echo "FAIL $name simulation terminated abnormally"
@@ -30,11 +30,11 @@ assemble uart_rx
 assemble spi_master
 assemble i2c_write
 
-run_iverilog engine_smoke tb_engine.v ../src/chronowire_engine.v
-run_iverilog uart_tx tb_uart_tx.v ../src/chronowire_engine.v
-run_iverilog uart_rx tb_uart_rx.v ../src/chronowire_engine.v
-run_iverilog spi_master tb_spi_master.v ../src/chronowire_engine.v
-run_iverilog i2c_write tb_i2c_write.v ../src/chronowire_engine.v
-run_iverilog top_smoke tb_top.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v
+run_iverilog engine_smoke tb_engine.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog uart_tx tb_uart_tx.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog uart_rx tb_uart_rx.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog spi_master tb_spi_master.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog i2c_write tb_i2c_write.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog top_smoke tb_top.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 
 echo "PASS all direct RTL regressions"

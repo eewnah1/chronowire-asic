@@ -1,5 +1,15 @@
 /*
  * Chronowire deterministic pin-timing engine
+ *
+ * Program storage is the IHP 256x16 single-port SRAM macro. The macro has
+ * synchronous one-cycle reads, so the engine uses fetch-ahead: while the
+ * instruction on the SRAM output is executed, the next program counter is
+ * already presented to the SRAM. Every control transfer target is immediate,
+ * so this costs no per-instruction cycles after a fixed startup latency.
+ *
+ * Host program writes are accepted only while run is low. Firmware loading
+ * and execution are therefore mutually exclusive, matching the single-port
+ * memory contract.
  * SPDX-License-Identifier: Apache-2.0
  */
 `default_nettype none
@@ -31,11 +41,11 @@ module chronowire_engine #(
     input  wire [15:0] event_in
 );
 
-    reg [15:0] progmem [0:255];
     reg [15:0] regs [0:7];
     reg [7:0] pc;
     reg active;
     reg run_d;
+    reg booting;
     reg zero;
     reg [11:0] delay_count;
 
@@ -50,7 +60,7 @@ module chronowire_engine #(
     assign running = active;
     assign pc_out = pc;
 
-    wire [15:0] instr = progmem[pc];
+    wire [15:0] instr;
     wire [3:0] opcode = instr[15:12];
     wire [2:0] rd = instr[10:8];
     wire [2:0] rs = instr[6:4];
@@ -60,12 +70,55 @@ module chronowire_engine #(
 
     wire rx_empty = (rx_count == 0);
     wire tx_full = (tx_count == 16);
-    wire engine_execute = run && run_d && active && (delay_count == 0);
+    wire engine_execute = active && (delay_count == 0);
     wire do_tx_push = engine_execute && (opcode == 4'hb) && !tx_full;
     wire do_rx_pop = engine_execute && (opcode == 4'hc) && !rx_empty;
 
+    wire reg_is_zero = (rd == 3'd7) ? zero : (regs[rd] == 16'd0);
+
+    reg [7:0] pc_next;
+    always @* begin
+        pc_next = pc;
+        if (engine_execute) begin
+            case (opcode)
+                4'h7: pc_next = (pins_in[rd] == instr[0]) ? (pc + 8'd1) : pc;
+                4'h8: pc_next = imm8;
+                4'h9: pc_next = reg_is_zero ? imm8 : (pc + 8'd1);
+                4'ha: pc_next = reg_is_zero ? (pc + 8'd1) : imm8;
+                4'hb: pc_next = tx_full ? pc : (pc + 8'd1);
+                4'hc: pc_next = rx_empty ? pc : (pc + 8'd1);
+                default: pc_next = pc + 8'd1;
+            endcase
+        end
+    end
+
+    wire prog_write = prog_we && !run;
+    wire [7:0] mem_addr = prog_write ? prog_addr : pc_next;
+    wire mem_wen = prog_write;
+    wire mem_ren = !prog_write && run;
+    wire mem_men = mem_wen || mem_ren;
+
+    RM_IHPSG13_1P_256x16_c2_bm_bist u_sram (
+        .A_CLK(clk),
+        .A_MEN(mem_men),
+        .A_WEN(mem_wen),
+        .A_REN(mem_ren),
+        .A_ADDR(mem_addr),
+        .A_DIN(prog_data),
+        .A_DLY(1'b1),
+        .A_DOUT(instr),
+        .A_BM(16'hffff),
+        .A_BIST_CLK(1'b0),
+        .A_BIST_EN(1'b0),
+        .A_BIST_MEN(1'b0),
+        .A_BIST_WEN(1'b0),
+        .A_BIST_REN(1'b0),
+        .A_BIST_ADDR(8'd0),
+        .A_BIST_DIN(16'd0),
+        .A_BIST_BM(16'd0)
+    );
+
     reg [15:0] alu_result;
-    reg event_write;
     reg [15:0] event_value;
 
     assign event_out = event_value;
@@ -75,6 +128,8 @@ module chronowire_engine #(
         if (!rst_n) begin
             pc <= 8'd0;
             active <= 1'b0;
+            run_d <= 1'b0;
+            booting <= 1'b0;
             zero <= 1'b0;
             delay_count <= 12'd0;
             pins_out <= 8'd0;
@@ -84,10 +139,6 @@ module chronowire_engine #(
             event_value <= 16'd0;
             for (i = 0; i < 8; i = i + 1) regs[i] <= 16'd0;
         end else begin
-            if (prog_we) begin
-                progmem[prog_addr] <= prog_data;
-            end
-
             if (host_rx_we && !host_rx_full) begin
                 rx_fifo[rx_wr] <= host_rx_data;
                 rx_wr <= rx_wr + 4'd1;
@@ -109,27 +160,30 @@ module chronowire_engine #(
             if (!run) begin
                 active <= 1'b0;
                 run_d <= 1'b0;
+                booting <= 1'b0;
                 pc <= 8'd0;
                 delay_count <= 12'd0;
             end else if (!run_d) begin
                 run_d <= 1'b1;
-                active <= 1'b1;
+                booting <= 1'b1;
+                active <= 1'b0;
                 pc <= 8'd0;
                 delay_count <= 12'd0;
+            end else if (booting) begin
+                booting <= 1'b0;
+                active <= 1'b1;
             end else if (!active) begin
-                // halted until the host drops and raises run
+                // Halted until the host drops and raises run.
             end else if (delay_count != 0) begin
                 delay_count <= delay_count - 12'd1;
             end else begin
                 case (opcode)
                     4'h0: begin  // DELAY imm12+1 total cycles
                         delay_count <= imm12;
-                        pc <= pc + 8'd1;
                     end
                     4'h1: begin  // LDI rd, imm8
                         regs[rd] <= {8'd0, imm8};
                         zero <= (imm8 == 0);
-                        pc <= pc + 8'd1;
                     end
                     4'h2: begin  // ALU rd, rs, fn
                         case (alu_fn)
@@ -146,43 +200,31 @@ module chronowire_engine #(
                         endcase
                         regs[rd] <= alu_result;
                         zero <= (alu_result == 0);
-                        pc <= pc + 8'd1;
                     end
                     4'h3: begin  // OUT immediate
                         pins_out <= imm8;
-                        pc <= pc + 8'd1;
                     end
                     4'h4: begin  // OE immediate
                         pins_oe <= imm8;
-                        pc <= pc + 8'd1;
                     end
                     4'h5: begin  // OUT register low byte
                         pins_out <= regs[rs][7:0];
-                        pc <= pc + 8'd1;
                     end
                     4'h6: begin  // OE register low byte
                         pins_oe <= regs[rs][7:0];
-                        pc <= pc + 8'd1;
                     end
                     4'h7: begin  // WAIT pin[index] == level
-                        if (pins_in[rd] == instr[0]) pc <= pc + 8'd1;
                     end
                     4'h8: begin  // JMP absolute
-                        pc <= imm8;
                     end
-                    4'h9: begin  // JZ rd, absolute (uses zero flag if rd==7, otherwise regs[rd]==0)
-                        if ((rd == 3'd7) ? zero : (regs[rd] == 0)) pc <= imm8;
-                        else pc <= pc + 8'd1;
+                    4'h9: begin  // JZ rd, absolute (uses zero flag if rd==7)
                     end
                     4'ha: begin  // JNZ rd, absolute
-                        if (!((rd == 3'd7) ? zero : (regs[rd] == 0))) pc <= imm8;
-                        else pc <= pc + 8'd1;
                     end
                     4'hb: begin  // PUSH engine-to-host FIFO
                         if (!tx_full) begin
                             tx_fifo[tx_wr] <= regs[rs][7:0];
                             tx_wr <= tx_wr + 4'd1;
-                            pc <= pc + 8'd1;
                         end
                     end
                     4'hc: begin  // POP host-to-engine FIFO
@@ -190,24 +232,21 @@ module chronowire_engine #(
                             regs[rd] <= {8'd0, rx_fifo[rx_rd]};
                             rx_rd <= rx_rd + 4'd1;
                             zero <= (rx_fifo[rx_rd] == 0);
-                            pc <= pc + 8'd1;
                         end
                     end
                     4'hd: begin  // IN pins
                         regs[rd] <= {8'd0, pins_in};
                         zero <= (pins_in == 0);
-                        pc <= pc + 8'd1;
                     end
-                    4'he: begin  // EVENT flags: bit8 set, low byte mask, high byte value extension
+                    4'he: begin  // EVENT flags: bit8 set, low byte mask
                         if (instr[8]) event_value <= event_value | {8'd0, instr[7:0]};
                         else event_value <= event_value & ~{8'd0, instr[7:0]};
-                        pc <= pc + 8'd1;
                     end
                     default: begin  // SYSTEM; subop 0 halts, others nop
                         if (instr[3:0] == 4'h0) active <= 1'b0;
-                        pc <= pc + 8'd1;
                     end
                 endcase
+                pc <= pc_next;
             end
         end
     end

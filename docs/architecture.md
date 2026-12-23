@@ -93,11 +93,11 @@ Trace-window registers:
 
 ## Capture, trigger and fault hardware
 
-The capture block synchronously observes all eight protocol pins. One edge per core clock is encoded as a 32-bit record containing a 28-bit cycle timestamp, the pin number and the new pin level. The timestamp wraps after approximately 5.37 seconds at 50 MHz. Records are stored in a 256-entry circular buffer physically backed by two IHP 256x16 SRAM macros. Hosts read records through the trace-window CSRs after disabling capture.
+The capture block synchronously observes all eight protocol pins. One edge per core clock is encoded as a 32-bit record containing a 28-bit cycle timestamp, the pin number and the new pin level. The timestamp wraps after approximately 5.37 seconds at 50 MHz. Records are stored as paired 16-bit halfwords in a 128-entry circular buffer physically backed by one IHP 256x16 SRAM macro. Each captured edge uses two SRAM write cycles. Hosts read records through the trace-window CSRs after disabling capture.
 
 Trigger registers select pins and edge polarity. A trigger is one-shot per capture-enabled session; disabling capture rearms it. When a trigger fires, a programmable fault mask can XOR selected outgoing pin values for a programmable number of core clocks.
 
-The first implementation arbitrates simultaneous same-cycle edges to the lowest-numbered pin. Remaining hardening work includes multi-edge packing or lossless queuing, richer trigger states, streaming trace readout, and additional fault types beyond inversion.
+The first implementation arbitrates simultaneous same-cycle edges to the lowest-numbered pin, and an edge exactly one clock after another can be missed while the prior record writes its second halfword. Remaining hardening work includes multi-edge packing or lossless queuing, richer trigger states, streaming trace readout, and additional fault types beyond inversion.
 
 ## Known implementation state
 
@@ -115,7 +115,7 @@ Implemented in the current snapshot:
 Known limitations:
 
 - trace readout is register-window based rather than a streamed burst interface;
-- simultaneous same-cycle pin edges are arbitrated rather than losslessly packed;
+- simultaneous same-cycle pin edges are arbitrated, and minimum-one-clock-spaced edges are not yet losslessly queued;
 - UART/SPI/I²C evidence uses independent RTL protocol models, not yet external decoder conformance or gate-level netlists;
 - no formal, mutation or external-decoder evidence is claimed yet;
 - JTAG, SWD, PS/2 and the remaining showcase protocols are not yet implemented.

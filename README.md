@@ -11,7 +11,7 @@ The design goal is not to hard-wire UART, SPI or I²C. Those protocols are firmw
 - Oversampled SPI host interface for program loading, control, data FIFOs and status.
 - Byte FIFOs in both host directions for streaming protocol payloads.
 - Shared event flags for inter-engine coordination.
-- 256-entry timestamped edge-capture ring buffer backed by two IHP SRAM macros, with host CSR readout.
+- 128-entry timestamped edge-capture ring buffer backed by one IHP SRAM macro, with host CSR readout.
 - One-shot trigger-conditioned fault injection that can invert selected pin transitions without changing firmware.
 - Python assembler and executable reference model in `tools/`.
 

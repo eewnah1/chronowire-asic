@@ -16,3 +16,6 @@ test/gate_level_netlist.v
 test/*.vvp
 test/*.hex
 test/output/
+
+# Python cache directories
+**/__pycache__/

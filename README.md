@@ -13,7 +13,7 @@ The design goal is not to hard-wire UART, SPI or I²C. Those protocols are firmw
 - Shared event flags for inter-engine coordination.
 - 128-entry timestamped edge-capture ring buffer backed by one IHP SRAM macro, with host CSR readout.
 - One-shot trigger-conditioned fault injection that can invert selected pin transitions without changing firmware.
-- Python assembler and executable reference model in `tools/`.
+- Python assembler, randomized differential reference-model regression, targeted RTL mutation testing, and trace-to-replay firmware generation in `tools/`.
 
 The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work.
 
@@ -25,7 +25,7 @@ Run the complete direct RTL evidence suite (requires Icarus Verilog and Python 3
 test/run_regressions.sh
 ```
 
-Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI mode-0 full duplex against an independent target model, open-drain I²C writes with ACK status, host trace readout, and trigger-controlled fault injection. The Tiny Tapeout cocotb smoke test runs with:
+Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI mode-0 full duplex against an independent target model, open-drain I²C writes with ACK status, JTAG Shift-DR navigation, PS/2 open-drain transmit framing, SWD IDCODE reads, host trace readout, trigger-controlled fault injection, and an end-to-end UART capture-to-replay demonstration. In the replay demonstration, hardware trace records are decoded by an independent Python script, regenerated as Chronowire firmware, and externally decoded again in both clean and deliberately mutated forms. The reference model is checked against randomized RTL execution across independent seeds. The Tiny Tapeout cocotb smoke test runs with:
 
 ```sh
 cd test

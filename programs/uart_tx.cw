@@ -1,8 +1,8 @@
 ; UART 8N1 transmitter, LSB-first, pin 0.
 ; The default bit period is 32 core clocks. DELAY immediates are part of the
 ; timing contract: data-bit spacing is BIT_PERIOD-9, start spacing is BIT_PERIOD-5.
+    out 0x01          ; idle high before enabling the pin
     oe 0x01
-    out 0x01          ; idle high
     ldi r2, 1         ; constant one for mask/subtract
 next:
     pop r0            ; host-supplied byte

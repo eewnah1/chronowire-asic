@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 mkdir -p output
 
 assemble() {
-    python3 ../tools/asm.py "../programs/$1.cw" -o "$1.hex" --check > "output/$1.asm.log"
+    python3 ../tools/chronowire_asm.py "../programs/$1.cw" -o "$1.hex" --check > "output/$1.asm.log"
 }
 
 run_iverilog() {
@@ -34,14 +34,32 @@ assemble uart_tx
 assemble uart_rx
 assemble spi_master
 assemble i2c_write
+assemble jtag_dr
+assemble ps2_tx
+assemble swd_idcode
 
 run_iverilog engine_smoke tb_engine.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_uart_tx
 run_iverilog uart_rx tb_uart_rx.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog spi_master tb_spi_master.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog i2c_write tb_i2c_write.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog jtag_dr tb_jtag_dr.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog ps2_tx tb_ps2_tx.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog swd_idcode tb_swd_idcode.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog top_smoke tb_top.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
 run_iverilog capture_host tb_capture_host.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+run_iverilog capture_uart tb_capture_uart.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+python3 ../tools/replay_uart_trace.py output/capture_uart_trace.hex --out-dir output
+source output/uart_replay_meta.env
+cp output/uart_replay_clean.hex output/uart_replay.hex
+run_iverilog uart_replay tb_uart_replay.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+python3 ../tools/decode_uart_edges.py output/uart_replay.log --bit "$PERIOD" --expect "$CLEAN_BYTE"
+cp output/uart_replay_mutated.hex output/uart_replay.hex
+run_iverilog uart_replay tb_uart_replay.v ../src/chronowire_engine.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+python3 ../tools/decode_uart_edges.py output/uart_replay.log --bit "$PERIOD" --expect "$MUTATED_BYTE"
 run_iverilog fault_host tb_fault_host.v ../src/project.v ../src/chronowire_engine.v ../src/chronowire_host.v ../src/chronowire_capture.v sram_model/RM_IHPSG13_1P_256x16_c2_bm_bist.v sram_model/RM_IHPSG13_1P_core_behavioral_bm_bist.v
+
+python3 ../tools/diff_random.py --seeds 20 --cycles 180
+python3 ../tools/mutation_test.py
 
 echo "PASS all direct RTL regressions"

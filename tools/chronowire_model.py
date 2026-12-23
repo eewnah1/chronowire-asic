@@ -13,6 +13,7 @@ class EngineModel:
     pins_oe: int = 0
     zero: bool = False
     active: bool = True
+    event: int = 0
     delay: int = 0
     tx_fifo: list[int] = field(default_factory=list)
     trace: list[tuple[int,int,int]] = field(default_factory=list)  # cycle,out,oe
@@ -70,7 +71,10 @@ class EngineModel:
             elif op==0xd:
                 self.regs[rd]=pins_in; self.zero=(pins_in==0)
             elif op==0xe:
-                pass
+                if (w >> 8) & 1:
+                    self.event |= imm8
+                else:
+                    self.event &= (~imm8) & 0xffff
             elif op==0xf:
                 if fn==0: self.active=False
             if advance: self.pc=(self.pc+1)&0xff

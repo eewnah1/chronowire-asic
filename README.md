@@ -42,4 +42,4 @@ python -m cocotb_tools.check_results results.xml
 
 ## License
 
-Apache-2.0. See `LICENSE`.
+Apache-2.0. See `LICENSE` and the ownership/attribution notice in `NOTICE`.

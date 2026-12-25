@@ -1,0 +1,12 @@
+Chronowire
+Copyright 2026 Han Tan
+
+Original Chronowire RTL, protocol firmware, assembler, verification tools,
+and documentation are copyright Han Tan and licensed under the Apache License,
+Version 2.0.
+
+Reused infrastructure and third-party components remain copyright their
+respective owners. See README.md and source-file comments for attribution,
+including the Tiny Tapeout template/flow, IHP SRAM hardening infrastructure,
+and the attributed Apache-2.0 SRAM power-grid bridging approach adapted from
+2AMLogic/sg13cmos5l-protocol-emulator.

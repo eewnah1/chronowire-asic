@@ -62,6 +62,12 @@ This ISA is a deliberately small foundation, not the final feature ceiling. The 
 
 The assembler's `--strict-timing` mode enumerates leaf backward conditional loops and proves that every data-dependent path through each loop has the same cycle cost. It currently proves the timing-critical UART/SPI/JTAG/PS2/SWD bit loops. Variable-latency protocols such as I²C clock stretching are checked by protocol simulation instead; a loop containing `wait` or a FIFO operation is not silently claimed to be statically constant-time.
 
+## Chip/host responsibility boundary
+
+The chip performs the real-time protocol work: wire signaling, bit timing, sampling, open-drain control, handshakes and frame sequencing all execute as engine firmware on the ASIC. In the current evidence set this includes UART frame generation/reception, SPI clocking and duplex shifting, I²C START/STOP/bit/ACK behavior, JTAG and SWD state/wire sequencing, PS/2 frame generation with firmware-calculated odd parity, and SWD data-parity validation. The host is intentionally limited to loading programs, configuring triggers/capture, supplying or consuming payload bytes through FIFOs, and offline compilation, capture analysis, test generation and replay mutation. Those host tools do not implement wire timing.
+
+This boundary is a design requirement rather than an implementation accident: protocol behavior must remain deterministic when the host is disconnected after firmware and data are loaded, except for protocols whose firmware deliberately waits for streaming payload data.
+
 ## Host interface
 
 The host port is an oversampled SPI mode-0 target. It is intended to be driven by the RP2350 on the Tiny Tapeout demo board at a rate slow enough for reliable oversampling.

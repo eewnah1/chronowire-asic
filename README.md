@@ -17,6 +17,12 @@ The design goal is not to hard-wire UART, SPI or I²C. Those protocols are firmw
 
 The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work.
 
+## Chip/host split and reuse disclosure
+
+Wire signaling, timing, sampling, handshakes and demonstrated frame/parity behavior execute in firmware on the ASIC. Host software is limited to program assembly/loading, payload streaming, capture analysis, test generation and offline replay mutation; it does not bit-bang or time the protocol wires. The exact responsibility boundary is documented in `docs/architecture.md`.
+
+Chronowire's engines, protocol firmware, verification models, assembler and documentation are original to this repository. Reused infrastructure consists of the Tiny Tapeout project template/flow and IHP SRAM hardening infrastructure, plus a small Apache-2.0 SRAM power-grid bridging approach in `src/pdn_cfg.tcl` adapted with attribution from `2AMLogic/sg13cmos5l-protocol-emulator`. The repository as a whole is Apache-2.0.
+
 ## Quick start
 
 Run the complete direct RTL evidence suite (requires Icarus Verilog and Python 3):

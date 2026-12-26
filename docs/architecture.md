@@ -64,7 +64,7 @@ The assembler's `--strict-timing` mode enumerates leaf backward conditional loop
 
 ## Chip/host responsibility boundary
 
-The chip performs the real-time protocol work: wire signaling, bit timing, sampling, open-drain control, handshakes and frame sequencing all execute as engine firmware on the ASIC. In the current evidence set this includes UART frame generation/reception, SPI clocking and duplex shifting, I²C START/STOP/bit/ACK behavior, JTAG and SWD state/wire sequencing, PS/2 frame generation with firmware-calculated odd parity, and SWD data-parity validation. The host is intentionally limited to loading programs, configuring triggers/capture, supplying or consuming payload bytes through FIFOs, and offline compilation, capture analysis, test generation and replay mutation. Those host tools do not implement wire timing.
+The chip performs the real-time protocol work: wire signaling, bit timing, sampling, open-drain control, handshakes and frame sequencing all execute as engine firmware on the ASIC. In the current evidence set this includes UART frame generation/reception, SPI clocking and duplex shifting across modes 0–3, I²C START/STOP/bit/ACK behavior with clock stretching and repeated-start reads, JTAG and SWD state/wire sequencing, PS/2 frame generation with firmware-calculated odd parity, SWD data-parity validation, and 1-Wire Read ROM CRC8 validation. The host is intentionally limited to loading programs, configuring triggers/capture, supplying or consuming payload bytes through FIFOs, and offline compilation, capture analysis, test generation and replay mutation. Those host tools do not implement wire timing.
 
 This boundary is a design requirement rather than an implementation accident: protocol behavior must remain deterministic when the host is disconnected after firmware and data are loaded, except for protocols whose firmware deliberately waits for streaming payload data.
 
@@ -118,14 +118,14 @@ Implemented in the current snapshot:
 - SRAM-backed timestamped capture, host trace-window readout and one-shot trigger/fault logic;
 - assembler with static leaf-loop timing proofs, executable Python reference model, randomized RTL/model differential regression, and targeted mutation testing;
 - direct engine and host-programmed smoke simulations;
-- RTL evidence for UART TX/RX, SPI mode-0 full duplex, I²C open-drain write, JTAG Shift-DR navigation, PS/2 device transmit framing, SWD IDCODE read, WS2812 GRB stream generation, 1-Wire reset/presence/write-slot control, host trace readout, controlled fault injection, and capture-derived UART replay with a deliberately mutated replay variant.
+- RTL evidence for UART TX/RX, SPI modes 0–3 full duplex, I²C open-drain write with clock stretching, I²C repeated-start read, JTAG Shift-DR navigation, PS/2 device transmit framing, SWD IDCODE read, WS2812 GRB stream generation, 1-Wire reset/presence/write-slot control, 1-Wire Read ROM CRC8 validation, host trace readout, controlled fault injection, and capture-derived UART replay with a deliberately mutated replay variant.
 
 Known limitations:
 
 - trace readout is register-window based rather than a streamed burst interface;
 - simultaneous same-cycle pin edges are arbitrated, and minimum-one-clock-spaced edges are not yet losslessly queued;
-- UART/SPI/I²C/JTAG/SWD/PS2 evidence uses independent RTL or Python protocol models; broader external decoder conformance and gate-level protocol regressions are still hardening work;
+- UART/SPI/I²C/JTAG/SWD/PS2/1-Wire evidence uses independent RTL or Python protocol models; broader external decoder conformance and gate-level protocol regressions are still hardening work;
 - no formal proof evidence is claimed yet;
 - DMX512, CAN and the remaining showcase protocols are not yet implemented.
 
-These limitations are explicit so that later claims can be tied to reproducible evidence rather than inferred from the architecture narrative.
+`docs/evidence-matrix.md` maps claims to evidence artifacts. These limitations are explicit so that later claims can be tied to reproducible evidence rather than inferred from the architecture narrative.

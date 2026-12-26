@@ -5,6 +5,8 @@ module tb_i2c_write;
     reg [7:0] pins_in;
     wire [7:0] pins_out, pins_oe;
     reg slave_drive;
+    reg slave_scl_low;
+    reg stretch_once;
     reg [7:0] shift;
     reg [7:0] bytes [0:1];
     integer bit_count;
@@ -13,7 +15,7 @@ module tb_i2c_write;
     wire controller_sda_low = pins_oe[4] && (pins_out[4] == 1'b0);
     wire controller_scl_low = pins_oe[5] && (pins_out[5] == 1'b0);
     wire sda_line = (controller_sda_low || slave_drive) ? 1'b0 : 1'b1;
-    wire scl_line = controller_scl_low ? 1'b0 : 1'b1;
+    wire scl_line = (controller_scl_low || slave_scl_low) ? 1'b0 : 1'b1;
     reg prog_we;
     reg [7:0] prog_addr;
     reg [15:0] prog_data;
@@ -58,6 +60,11 @@ module tb_i2c_write;
     end
 
     always @(negedge scl_line) begin
+        if (!stretch_once && byte_count == 0 && bit_count == 1) begin
+            stretch_once = 1'b1;
+            slave_scl_low = 1'b1;
+            #20000 slave_scl_low = 1'b0;
+        end
         if (bit_count == 8) begin
             slave_drive = 1'b1;
             ack_count = ack_count + 1;
@@ -68,7 +75,7 @@ module tb_i2c_write;
     end
 
     initial begin
-        slave_drive=0; shift=0; bit_count=0; byte_count=0; ack_count=0;
+        slave_drive=0; slave_scl_low=0; stretch_once=0; shift=0; bit_count=0; byte_count=0; ack_count=0;
         bytes[0]=0; bytes[1]=0;
         $readmemh("i2c_write.hex", image);
         repeat(4) @(posedge clk); rst_n=1;
@@ -78,12 +85,13 @@ module tb_i2c_write;
         dut.rx_fifo[1] = 8'ha6;   // payload byte
         dut.rx_count = 2;
         run=1;
-        repeat(1500) @(posedge clk);
+        repeat(3500) @(posedge clk);
         $display("I2C bytes=%02x %02x byte_count=%0d ack_count=%0d status=%02x tx_count=%0d",
                  bytes[0], bytes[1], byte_count, ack_count, dut.tx_fifo[0], dut.tx_count);
         if (bytes[0] !== 8'h52 || bytes[1] !== 8'ha6) begin $display("FAIL I2C byte transfer"); $fatal; end
         if (ack_count != 2 || dut.tx_count < 1 || dut.tx_fifo[0] !== 8'h02) begin $display("FAIL I2C acknowledge status"); $fatal; end
-        $display("PASS i2c open-drain write");
+        if (!stretch_once) begin $display("FAIL clock-stretch scenario did not occur"); $fatal; end
+        $display("PASS i2c open-drain write with clock stretching");
         $finish;
     end
 endmodule

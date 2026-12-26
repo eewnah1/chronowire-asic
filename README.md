@@ -15,7 +15,7 @@ The design goal is not to hard-wire UART, SPI or I²C. Those protocols are firmw
 - One-shot trigger-conditioned fault injection that can invert selected pin transitions without changing firmware.
 - Python assembler with static counted-loop timing proofs, randomized differential reference-model regression, targeted RTL mutation testing, and trace-to-replay firmware generation in `tools/`.
 
-The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work.
+The architecture manual in `docs/architecture.md` identifies which pieces are implemented, which are provisional, and which are planned hardening work. `docs/evidence-matrix.md` maps each major claim to its reproducible evidence and explicitly lists non-claims.
 
 ## Chip/host split and reuse disclosure
 
@@ -31,7 +31,7 @@ Run the complete direct RTL evidence suite (requires Icarus Verilog and Python 3
 test/run_regressions.sh
 ```
 
-Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI mode-0 full duplex against an independent target model, open-drain I²C writes with ACK status, JTAG Shift-DR navigation, PS/2 open-drain transmit framing, SWD IDCODE reads, WS2812 GRB stream timing, 1-Wire reset/presence/write-slot control, host trace readout, trigger-controlled fault injection, and an end-to-end UART capture-to-replay demonstration. In the replay demonstration, hardware trace records are decoded by an independent Python script, regenerated as Chronowire firmware, and externally decoded again in both clean and deliberately mutated forms. The reference model is checked against randomized RTL execution across independent seeds. The Tiny Tapeout cocotb smoke test runs with:
+Current evidence includes SRAM-backed engine execution, UART TX/RX timing and decode, SPI modes 0–3 full duplex against independent mode-aware target models, open-drain I²C writes with ACK status and exercised clock stretching, I²C repeated-start register reads with final NACK/STOP, JTAG Shift-DR navigation, PS/2 open-drain transmit framing with firmware-calculated odd parity, SWD IDCODE reads with firmware parity validation, WS2812 GRB stream timing, 1-Wire reset/presence/write-slot control, 1-Wire Read ROM with firmware-calculated CRC8 validation, host trace readout, trigger-controlled fault injection, and an end-to-end UART capture-to-replay demonstration. In the replay demonstration, hardware trace records are decoded by an independent Python script, regenerated as Chronowire firmware, and externally decoded again in both clean and deliberately mutated forms. The reference model is checked against randomized RTL execution across independent seeds. The Tiny Tapeout cocotb smoke test runs with:
 
 ```sh
 cd test
